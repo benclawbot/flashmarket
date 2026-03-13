@@ -17,6 +17,7 @@ import {
   validateSubmit
 } from './middleware/security.js';
 import { FEE_PERCENT } from './config.js';
+import { generateWallet } from './utils/wallet.js';
 
 const app = express();
 app.use(express.json({ limit: '10kb' })); // Limit request size
@@ -55,6 +56,16 @@ app.get('/api/tasks', (req, res) => {
 app.get('/api/agent/:id/tasks', (req, res) => {
   const tasks = Task.all().filter(t => t.agent_id === req.params.id);
   res.json({ tasks });
+});
+
+// Wallet - generate new agent wallet
+app.post('/api/wallet', (req, res) => {
+  const wallet = generateWallet();
+  res.json({ 
+    success: true, 
+    address: wallet.address,
+    message: "Save this address for payments. Private key is for signing only - never share!"
+  });
 });
 
 // Stats
