@@ -1,4 +1,9 @@
 import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
 import { Agent, Task, Quote } from './models/db.js';
 import { 
   registerAgent, 
@@ -21,6 +26,10 @@ import { generateWallet } from './utils/wallet.js';
 import { createEscrow, releaseEscrow } from './utils/escrow.js';
 
 const app = express();
+
+// Serve static files (landing page)
+app.use(express.static(rootDir));
+
 app.use(express.json({ limit: '10kb' })); // Limit request size
 app.use(corsMiddleware);
 app.use(securityMiddleware);
