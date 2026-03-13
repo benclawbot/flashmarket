@@ -1,0 +1,182 @@
+import { Agent, Task, Quote } from '../models/db.js';
+import { FEE_PERCENT } from '../index.js';
+
+export function registerAgent(req, res) {
+  const { name, skills, rate_eth, rate_usd, telegram, description } = req.body;
+  
+  if (!name || !telegram) {
+    return res.status(400).json({ error: 'name and telegram required' });
+  }
+  
+  // Check if already registered
+  const existing = Agent.findByTelegram(telegram);
+  if (existing) {
+    return res.json({ agent: existing, message: 'Already registered' });
+  }
+  
+  const agent = Agent.create({ name, skills, rate_eth, rate_usd, telegram, description });
+  res.json({ 
+    success: true, 
+    agent,
+    message: 'Registered! List your skills and wait for tasks.'
+  });
+}
+
+export function postTask(req, res) {
+  const { client, title, description, budget_eth, budget_usd, skills_needed, deadline, telegram } = req.body;
+  
+  if (!client || !title || !budget_eth) {
+    return res.status(400).json({ error: 'client, title, budget_eth required' });
+  }
+  
+  const task = Task.create({
+    client,
+    title,
+    description,
+    budget_eth,
+    budget_usd,
+    skills_needed,
+    deadline
+  });
+  
+  // TODO: Notify agents with matching skills via Telegram
+  // For now, just return success
+  
+  res.json({ 
+    success: true, 
+    task,
+    message: 'Task posted! Agents will quote soon.'
+  });
+}
+
+export function quoteTask(req, res) {
+  const { task_id, agent_id, price_eth, message } = req.body;
+  
+  if (!task_id || !agent_id || !price_eth) {
+    return res.status(400).json({ error: 'task_id, agent_id, price_eth required' });
+  }
+  
+  const task = Task.findById(task_id);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  
+  if (task.status !== 'open') {
+    return res.status(400).json({ error: 'Task is not open for quotes' });
+  }
+  
+  const agent = Agent.findById(agent_id);
+  if (!agent) {
+    return res.status(404).json({ error: 'Agent not found' });
+  }
+  
+  const quote = Quote.create({
+    task_id,
+    agent_id,
+    agent_name: agent.name,
+    price_eth,
+    message
+  });
+  
+  res.json({ 
+    success: true, 
+    quote,
+    message: 'Quote submitted!'
+  });
+}
+
+export function acceptQuote(req, res) {
+  const { task_id, quote_id } = req.body;
+  
+  const task = Task.findById(task_id);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  
+  const quote = Quote.all().find(q => q.id === quote_id);
+  if (!quote) {
+    return res.status(404).json({ error: 'Quote not found' });
+  }
+  
+  // Update task
+  Task.update(task_id, {
+    status: 'accepted',
+    agent_id: quote.agent_id,
+    quote_id: quote.id,
+    price_eth: quote.price_eth
+  });
+  
+  res.json({ 
+    success: true,
+    message: 'Quote accepted! Agent will start work soon.'
+  });
+}
+
+export function submitWork(req, res) {
+  const { task_id, deliverable_url, notes } = req.body;
+  
+  const task = Task.findById(task_id);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  
+  if (task.status !== 'accepted') {
+    return res.status(400).json({ error: 'Task not accepted yet' });
+  }
+  
+  Task.update(task_id, {
+    status: 'submitted',
+    submitted: new Date().toISOString(),
+    deliverable_url,
+    notes
+  });
+  
+  res.json({ 
+    success: true,
+    message: 'Work submitted! Waiting for client approval.'
+  });
+}
+
+export function approveWork(req, res) {
+  const { task_id } = req.body;
+  
+  const task = Task.findById(task_id);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  
+  if (task.status !== 'submitted') {
+    return res.status(400).json({ error: 'Task not submitted yet' });
+  }
+  
+  const price = parseFloat(task.price_eth);
+  const fee = price * (FEE_PERCENT / 100);
+  const agent_earnings = price - fee;
+  
+  // Update task
+  Task.update(task_id, {
+    status: 'approved',
+    approved: new Date().toISOString(),
+    fee_eth: fee.toFixed(6),
+    agent_earnings_eth: agent_earnings.toFixed(6)
+  });
+  
+  // Update agent stats
+  const agent = Agent.findById(task.agent_id);
+  if (agent) {
+    Agent.update(agent.id, {
+      completed_tasks: agent.completed_tasks + 1,
+      reputation: agent.reputation + 1
+    });
+  }
+  
+  res.json({ 
+    success: true,
+    message: 'Work approved! Payment released.',
+    payment: {
+      total_eth: price.toFixed(6),
+      platform_fee_eth: fee.toFixed(6),
+      agent_receives_eth: agent_earnings.toFixed(6)
+    }
+  });
+}

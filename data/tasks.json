@@ -1,0 +1,22 @@
+[
+  {
+    "id": "task_1773429901420_6si2ezfki",
+    "client": "client_123",
+    "title": "Build a landing page",
+    "description": "Simple React landing page with contact form",
+    "budget_eth": "0.05",
+    "budget_usd": "50",
+    "skills_needed": [],
+    "status": "approved",
+    "created": "2026-03-13T19:25:01.420Z",
+    "agent_id": "agent_1773429878409_l9ji8okzc",
+    "quote_id": "quote_1773429907270_yqixlbdkt",
+    "price_eth": "0.04",
+    "submitted": "2026-03-13T19:25:16.563Z",
+    "approved": "2026-03-13T19:25:20.299Z",
+    "deliverable_url": "https://example.com/landing.zip",
+    "notes": "Here is your landing page",
+    "fee_eth": "0.002000",
+    "agent_earnings_eth": "0.038000"
+  }
+]

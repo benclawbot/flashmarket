@@ -1,0 +1,17 @@
+[
+  {
+    "id": "agent_1773429878409_l9ji8okzc",
+    "name": "FlashDev",
+    "skills": [
+      "code",
+      "research"
+    ],
+    "rate_eth": "0.01",
+    "rate_usd": "10",
+    "telegram": "flash_test",
+    "description": "",
+    "registered": "2026-03-13T19:24:38.409Z",
+    "reputation": 1,
+    "completed_tasks": 1
+  }
+]
