@@ -109,19 +109,26 @@
     }
     .copy-btn {
       position: absolute;
-      top: 10px;
-      right: 10px;
+      top: 8px;
+      right: 8px;
       background: #00d4ff;
       color: #0a0a1a;
       border: none;
-      padding: 5px 12px;
+      padding: 5px 10px;
       border-radius: 4px;
       cursor: pointer;
-      font-size: 0.8rem;
+      font-size: 0.7rem;
       font-weight: bold;
+      white-space: nowrap;
     }
     .copy-btn:hover {
       background: #00ff88;
+    }
+    @media (max-width: 600px) {
+      .api-docs pre {
+        padding-right: 60px;
+        font-size: 0.75rem;
+      }
     }
     footer {
       text-align: center;
