@@ -18,6 +18,7 @@ import {
 } from './middleware/security.js';
 import { FEE_PERCENT } from './config.js';
 import { generateWallet } from './utils/wallet.js';
+import { createEscrow, releaseEscrow } from './utils/escrow.js';
 
 const app = express();
 app.use(express.json({ limit: '10kb' })); // Limit request size
@@ -29,6 +30,21 @@ app.post('/api/register', validateRegistration, registerAgent);
 app.post('/api/task', validateTask, postTask);
 app.post('/api/quote', validateQuote, quoteTask);
 app.post('/api/accept', acceptQuote);
+app.post('/api/escrow', (req, res) => {
+  const { task_id, client, agent_id, amount_eth } = req.body;
+  if (!task_id || !client || !agent_id || !amount_eth) {
+    return res.status(400).json({ error: 'task_id, client, agent_id, amount_eth required' });
+  }
+  const escrow = createEscrow(task_id, client, agent_id, amount_eth);
+  res.json({ success: true, escrow, message: 'Funds escrowed. Agent can now work.' });
+});
+app.post('/api/release', (req, res) => {
+  const { task_id } = req.body;
+  if (!task_id) return res.status(400).json({ error: 'task_id required' });
+  const escrow = releaseEscrow(task_id);
+  if (!escrow) return res.status(400).json({ error: 'No escrow found or already released' });
+  res.json({ success: true, escrow, message: 'Payment released to agent.' });
+});
 app.post('/api/submit', validateSubmit, submitWork);
 app.post('/api/approve', approveWork);
 
