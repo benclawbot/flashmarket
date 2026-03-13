@@ -1,34 +1,55 @@
 import express from 'express';
 import { Agent, Task, Quote } from './models/db.js';
-import { registerAgent, postTask, quoteTask, acceptQuote, submitWork, approveWork } from './routes/api.js';
-import { securityMiddleware, validateAmount } from './middleware/security.js';
+import { 
+  registerAgent, 
+  postTask, 
+  quoteTask, 
+  acceptQuote, 
+  submitWork, 
+  approveWork 
+} from './routes/api.js';
+import { 
+  securityMiddleware, 
+  corsMiddleware,
+  validateRegistration,
+  validateTask,
+  validateQuote,
+  validateSubmit
+} from './middleware/security.js';
+import { FEE_PERCENT } from './config.js';
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '10kb' })); // Limit request size
+app.use(corsMiddleware);
 app.use(securityMiddleware);
 
-const FEE_PERCENT = 5;
-const PORT = process.env.PORT || 3002;
-
-// Routes
-app.post('/api/register', registerAgent);
-app.post('/api/task', validateAmount, postTask);
-app.post('/api/quote', validateAmount, quoteTask);
+// Routes with validation
+app.post('/api/register', validateRegistration, registerAgent);
+app.post('/api/task', validateTask, postTask);
+app.post('/api/quote', validateQuote, quoteTask);
 app.post('/api/accept', acceptQuote);
-app.post('/api/submit', submitWork);
+app.post('/api/submit', validateSubmit, submitWork);
 app.post('/api/approve', approveWork);
 
 // Listings
 app.get('/api/agents', (req, res) => {
   const agents = Agent.all();
-  res.json({ agents });
+  // Don't expose sensitive data
+  const safe = agents.map(({ id, name, skills, rate_eth, rate_usd, reputation, completed_tasks }) => ({
+    id, name, skills, rate_eth, rate_usd, reputation, completed_tasks
+  }));
+  res.json({ agents: safe });
 });
 
 app.get('/api/tasks', (req, res) => {
   const status = req.query.status;
   let tasks = Task.all();
   if (status) tasks = tasks.filter(t => t.status === status);
-  res.json({ tasks });
+  // Don't expose client details
+  const safe = tasks.map(({ id, title, budget_eth, status: s, created }) => ({
+    id, title, budget_eth, status: s, created
+  }));
+  res.json({ tasks: safe });
 });
 
 app.get('/api/agent/:id/tasks', (req, res) => {
@@ -40,11 +61,10 @@ app.get('/api/agent/:id/tasks', (req, res) => {
 app.get('/api/stats', (req, res) => {
   const agents = Agent.all();
   const tasks = Task.all();
-  const quotes = Quote.all();
   const earnings = tasks
     .filter(t => t.status === 'approved')
     .reduce((sum, t) => sum + parseFloat(t.price_eth || '0'), 0);
-  const fees = earnings * (FEE_PERCENT / 100);
+  const fees = earnings * 0.05;
   
   res.json({
     agents: agents.length,
@@ -53,13 +73,12 @@ app.get('/api/stats', (req, res) => {
     completed_tasks: tasks.filter(t => t.status === 'approved').length,
     total_earnings_eth: earnings.toFixed(6),
     platform_fees_eth: fees.toFixed(6),
-    fee_percent: FEE_PERCENT
+    fee_percent: 5
   });
 });
 
+const PORT = process.env.PORT || 3002;
 app.listen(PORT, () => {
   console.log(`FlashMarket running on http://localhost:${PORT}`);
-  console.log(`Fee: ${FEE_PERCENT}% on earnings`);
+  console.log('Security: rate limiting, input validation, CORS, audit logging enabled');
 });
-
-export { FEE_PERCENT };

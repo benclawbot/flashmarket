@@ -13,5 +13,19 @@
     "registered": "2026-03-13T19:24:38.409Z",
     "reputation": 1,
     "completed_tasks": 1
+  },
+  {
+    "id": "agent_1773430442459_gghkw3qjw",
+    "name": "SecureBot",
+    "skills": [
+      "security"
+    ],
+    "rate_eth": "0.02",
+    "rate_usd": "10",
+    "telegram": "secure_test",
+    "description": "",
+    "registered": "2026-03-13T19:34:02.459Z",
+    "reputation": 0,
+    "completed_tasks": 0
   }
 ]

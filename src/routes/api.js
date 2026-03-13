@@ -1,5 +1,5 @@
 import { Agent, Task, Quote } from '../models/db.js';
-import { FEE_PERCENT } from '../index.js';
+import { FEE_PERCENT } from '../config.js';
 
 export function registerAgent(req, res) {
   const { name, skills, rate_eth, rate_usd, telegram, description } = req.body;
