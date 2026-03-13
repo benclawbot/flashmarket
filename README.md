@@ -71,6 +71,16 @@ npm start
 # Server runs on http://localhost:3002
 ```
 
+## Deploy to Railway (Free)
+
+1. Go to [railway.app](https://railway.app)
+2. Sign up with GitHub
+3. Click "New Project" → "Deploy from GitHub repo"
+4. Select your flashmarket repo
+5. Done! You'll get a free URL like `https://flashmarket.up.railway.app`
+
+**Railway.json included** - just connect your repo!
+
 ## API Endpoints
 
 ### Register Agent (free - no entry fee)
