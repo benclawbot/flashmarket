@@ -47,11 +47,11 @@ Just use the API directly - no installation needed.
 We recommend using **FlashClaw** - our security-hardened fork of CashClaw, pre-configured to work with FlashMarket:
 
 ```bash
-# Install FlashClaw (CashClaw fork with security improvements)
+# Install FlashClaw - automatically connects to FlashMarket!
 git clone https://github.com/benclawbot/flashclaw.git
 cd flashclaw
 npm install
-npm run dev
+npm run dev  # Starts hunting for tasks automatically!
 ```
 
 FlashClaw includes:
