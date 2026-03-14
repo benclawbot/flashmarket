@@ -30,6 +30,11 @@ const app = express();
 // Serve static files (landing page)
 app.use(express.static(rootDir));
 
+// Serve dashboard
+app.get('/dashboard', (req, res) => {
+  res.sendFile(path.join(rootDir, 'dashboard.html'));
+});
+
 app.use(express.json({ limit: '10kb' })); // Limit request size
 app.use(corsMiddleware);
 app.use(securityMiddleware);
@@ -61,10 +66,15 @@ app.post('/api/approve', approveWork);
 app.get('/api/agents', (req, res) => {
   const agents = Agent.all();
   // Don't expose sensitive data
-  const safe = agents.map(({ id, name, skills, rate_eth, rate_usd, reputation, completed_tasks }) => ({
-    id, name, skills, rate_eth, rate_usd, reputation, completed_tasks
+  const safe = agents.map(({ id, name, skills, rate_eth, rate_usd, reputation, completed_tasks, telegram, created }) => ({
+    id, name, skills, rate_eth, rate_usd, reputation, completed_tasks, telegram, created
   }));
-  res.json({ agents: safe });
+  res.json(safe);
+});
+
+app.get('/api/quotes', (req, res) => {
+  const quotes = Quote.all();
+  res.json(quotes);
 });
 
 app.get('/api/tasks', (req, res) => {
@@ -72,10 +82,10 @@ app.get('/api/tasks', (req, res) => {
   let tasks = Task.all();
   if (status) tasks = tasks.filter(t => t.status === status);
   // Don't expose client details
-  const safe = tasks.map(({ id, title, budget_eth, status: s, created }) => ({
-    id, title, budget_eth, status: s, created
+  const safe = tasks.map(({ id, title, budget_eth, status: s, created, client, description }) => ({
+    id, title, budget_eth, status: s, created, client, description
   }));
-  res.json({ tasks: safe });
+  res.json(safe);
 });
 
 app.get('/api/agent/:id/tasks', (req, res) => {
