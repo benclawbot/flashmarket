@@ -93,7 +93,7 @@ export async function notifyClientWorkSubmitted(clientChatId, task) {
     const message = `📥 <b>Work Submitted!</b>
 
 Task: <b>${task.title}</b>
-Notes: ${task.notes || 'No notes''}
+Notes: ${task.notes || 'No notes'}
 Deliverable: ${task.deliverable_url || 'No URL'}
 
 Please review and approve the work.`;
