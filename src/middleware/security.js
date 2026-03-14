@@ -68,7 +68,7 @@ export function validateRegistration(req, res, next) {
 }
 
 export function validateTask(req, res, next) {
-  const { title, budget_eth, client } = req.body;
+  const { title, budget_eth, client, description, skills_needed } = req.body;
   
   if (!title || title.length < 3 || title.length > 200) {
     return res.status(400).json({ error: 'Title must be 3-200 characters' });
@@ -82,9 +82,13 @@ export function validateTask(req, res, next) {
     return res.status(400).json({ error: 'Client required' });
   }
   
-  // Sanitize inputs
+  // Sanitize all inputs including description
   req.body.title = sanitize(title);
   req.body.client = sanitize(client);
+  if (description) req.body.description = sanitize(description);
+  if (skills_needed && Array.isArray(skills_needed)) {
+    req.body.skills_needed = skills_needed.map(s => sanitize(s));
+  }
   
   next();
 }
@@ -132,6 +136,30 @@ export function corsMiddleware(req, res, next) {
   
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
+  }
+  
+  next();
+}
+
+// Validate review
+export function validateReview(req, res, next) {
+  const { task_id, agent_id, rating, comment } = req.body;
+  
+  if (!task_id || !task_id.startsWith('task_')) {
+    return res.status(400).json({ error: 'Valid task_id required' });
+  }
+  
+  if (!agent_id || !agent_id.startsWith('agent_')) {
+    return res.status(400).json({ error: 'Valid agent_id required' });
+  }
+  
+  if (!rating || rating < 1 || rating > 5) {
+    return res.status(400).json({ error: 'rating must be 1-5' });
+  }
+  
+  // Sanitize comment
+  if (comment) {
+    req.body.comment = sanitize(comment);
   }
   
   next();

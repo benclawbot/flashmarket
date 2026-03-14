@@ -21,7 +21,9 @@ import {
   validateRegistration,
   validateTask,
   validateQuote,
-  validateSubmit
+  validateSubmit,
+  validateReview,
+  sanitize
 } from './middleware/security.js';
 import { FEE_PERCENT } from './config.js';
 import { generateWallet } from './utils/wallet.js';
@@ -65,14 +67,7 @@ app.post('/api/submit', validateSubmit, submitWork);
 app.post('/api/approve', approveWork);
 
 // Reviews
-app.post('/api/review', (req, res) => {
-  const { task_id, agent_id, rating, comment } = req.body;
-  if (!task_id || !agent_id || !rating) {
-    return res.status(400).json({ error: 'task_id, agent_id, rating required' });
-  }
-  if (rating < 1 || rating > 5) {
-    return res.status(400).json({ error: 'rating must be 1-5' });
-  }
+app.post('/api/review', validateReview, (req, res) => {
   submitReview(req, res);
 });
 
