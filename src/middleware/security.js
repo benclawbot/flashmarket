@@ -68,7 +68,7 @@ export function validateRegistration(req, res, next) {
 }
 
 export function validateTask(req, res, next) {
-  const { title, budget_eth, client } = req.body;
+  const { title, budget_eth, client, description, skills_needed } = req.body;
   
   if (!title || title.length < 3 || title.length > 200) {
     return res.status(400).json({ error: 'Title must be 3-200 characters' });
@@ -85,6 +85,10 @@ export function validateTask(req, res, next) {
   // Sanitize inputs
   req.body.title = sanitize(title);
   req.body.client = sanitize(client);
+  if (description) req.body.description = sanitize(description);
+  if (skills_needed && Array.isArray(skills_needed)) {
+    req.body.skills_needed = skills_needed.map(s => sanitize(s));
+  }
   
   next();
 }
