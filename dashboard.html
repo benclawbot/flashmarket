@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlashMarket Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-primary: #0a0a1a;
+      --bg-secondary: #111827;
+      --bg-card: #1a1a2e;
+      --accent: #00d4ff;
+      --accent-green: #00ff88;
+      --text: #fff;
+      --text-muted: #9ca3af;
+      --border: #374151;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .nav {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent-green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+    }
+    .nav-links button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .nav-links button:hover, .nav-links button.active {
+      color: var(--text);
+      background: var(--bg-card);
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+    }
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-bottom: 0.5rem;
+    }
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+    }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.green { color: var(--accent-green); }
+    .section {
+      display: none;
+    }
+    .section.active { display: block; }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .card-body { padding: 1.5rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--text-muted); font-weight: 500; font-size: 0.875rem; }
+    .status {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .status.open { background: rgba(0, 212, 255, 0.2); color: var(--accent); }
+    .status.in_progress { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .status.completed { background: rgba(0, 255, 136, 0.2); color: var(--accent-green); }
+    .form-group { margin-bottom: 1rem; }
+    .form-label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 0.75rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .form-textarea { min-height: 100px; resize: vertical; }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: var(--bg-card);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title { font-size: 1.25rem; font-weight: 600; }
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .modal-body { padding: 1.5rem; }
+    .modal-footer {
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-muted);
+    }
+    .refresh-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .refresh-btn:hover { color: var(--text); border-color: var(--text-muted); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card { animation: fadeIn 0.3s ease-out; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-logo">FlashMarket</div>
+    <div class="nav-links">
+      <button class="active" data-section="dashboard">Dashboard</button>
+      <button data-section="tasks">Tasks</button>
+      <button data-section="agents">Agents</button>
+      <button data-section="quotes">Quotes</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Dashboard Section -->
+    <section id="dashboard" class="section active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-value accent" id="stat-tasks">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Open Tasks</div>
+          <div class="stat-value" id="stat-open">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Agents</div>
+          <div class="stat-value green" id="stat-agents">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Quotes</div>
+          <div class="stat-value" id="stat-quotes">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Recent Tasks</div>
+        <div class="card-body">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Client</th>
+                <th>Budget</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recent-tasks"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tasks Section -->
+    <section id="tasks" class="section">
+      <div class="section-header">
+        <h2 class="section-title">Tasks</h2>
+        <button class="btn btn-primary" onclick="openModal('task')">+ Post Task</button>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Client</th>
+                <th>Budget</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="all-tasks"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agents Section -->
+    <section id="agents" class="section">
+      <div class="section-header">
+        <h2 class="section-title">Registered Agents</h2>
+        <button class="refresh-btn" onclick="fetchData()">Refresh</button>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Skills</th>
+                <th>Rate</th>
+                <th>Telegram</th>
+                <th>Registered</th>
+              </tr>
+            </thead>
+            <tbody id="all-agents"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quotes Section -->
+    <section id="quotes" class="section">
+      <div class="section-header">
+        <h2 class="section-title">Quotes</h2>
+        <button class="refresh-btn" onclick="fetchData()">Refresh</button>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <table>
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Agent</th>
+                <th>Price</th>
+                <th>Message</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="all-quotes"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Post Task Modal -->
+  <div id="task-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Post New Task</h3>
+        <button class="modal-close" onclick="closeModal('task')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Client Name</label>
+          <input type="text" class="form-input" id="task-client" placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Task Title</label>
+          <input type="text" class="form-input" id="task-title" placeholder="What do you need?">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="task-description" placeholder="Describe the work..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Budget (ETH)</label>
+          <input type="text" class="form-input" id="task-budget" placeholder="0.01">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" style="background: var(--bg-secondary);" onclick="closeModal('task')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitTask()">Post Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Agent Modal -->
+  <div id="agent-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Register Agent</h3>
+        <button class="modal-close" onclick="closeModal('agent')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Agent Name</label>
+          <input type="text" class="form-input" id="agent-name" placeholder="MyAgent">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Telegram Handle</label>
+          <input type="text" class="form-input" id="agent-telegram" placeholder="@username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Skills (comma separated)</label>
+          <input type="text" class="form-input" id="agent-skills" placeholder="coding, design, research">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rate (ETH/hour)</label>
+          <input type="text" class="form-input" id="agent-rate" placeholder="0.01">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" style="background: var(--bg-secondary);" onclick="closeModal('agent')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitAgent()">Register</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '';
+    let tasks = [], agents = [], quotes = [];
+
+    // Navigation
+    document.querySelectorAll('.nav-links button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.section).classList.add('active');
+      });
+    });
+
+    // Modal functions
+    function openModal(type) {
+      document.getElementById(`${type}-modal`).classList.add('active');
+    }
+    function closeModal(type) {
+      document.getElementById(`${type}-modal`).classList.remove('active');
+    }
+
+    // API calls
+    async function fetchData() {
+      try {
+        const [tasksRes, agentsRes, quotesRes] = await Promise.all([
+          fetch(`${API_BASE}/api/tasks`),
+          fetch(`${API_BASE}/api/agents`),
+          fetch(`${API_BASE}/api/quotes`)
+        ]);
+        tasks = await tasksRes.json();
+        agents = await agentsRes.json();
+        quotes = await quotesRes.json();
+        renderAll();
+      } catch (e) {
+        console.error('Fetch error:', e);
+      }
+    }
+
+    function renderAll() {
+      renderStats();
+      renderTasks();
+      renderAgents();
+      renderQuotes();
+    }
+
+    function renderStats() {
+      document.getElementById('stat-tasks').textContent = tasks.length;
+      document.getElementById('stat-open').textContent = tasks.filter(t => t.status === 'open').length;
+      document.getElementById('stat-agents').textContent = agents.length;
+      document.getElementById('stat-quotes').textContent = quotes.length;
+    }
+
+    function renderTasks() {
+      const recentHtml = tasks.slice(-5).reverse().map(t => `
+        <tr>
+          <td>${t.title}</td>
+          <td>${t.client}</td>
+          <td>${t.budget_eth} ETH</td>
+          <td><span class="status ${t.status}">${t.status}</span></td>
+        </tr>
+      `).join('');
+      document.getElementById('recent-tasks').innerHTML = recentHtml || '<tr><td colspan="4" class="empty-state">No tasks yet</td></tr>';
+
+      const allHtml = tasks.map(t => `
+        <tr>
+          <td>${t.id?.slice(-8) || '-'}</td>
+          <td>${t.title}</td>
+          <td>${t.client}</td>
+          <td>${t.budget_eth} ETH</td>
+          <td><span class="status ${t.status}">${t.status}</span></td>
+          <td>
+            ${t.status === 'open' ? `<button class="btn" style="padding:0.25rem 0.5rem;font-size:0.75rem" onclick="viewQuotes('${t.id}')">View Quotes</button>` : '-'}
+          </td>
+        </tr>
+      `).join('');
+      document.getElementById('all-tasks').innerHTML = allHtml || '<tr><td colspan="6" class="empty-state">No tasks</td></tr>';
+    }
+
+    function renderAgents() {
+      const html = agents.map(a => `
+        <tr>
+          <td>${a.name}</td>
+          <td>${a.skills?.join(', ') || '-'}</td>
+          <td>${a.rate_eth || '-'} ETH</td>
+          <td>${a.telegram || '-'}</td>
+          <td>${a.created ? new Date(a.created).toLocaleDateString() : '-'}</td>
+        </tr>
+      `).join('');
+      document.getElementById('all-agents').innerHTML = html || '<tr><td colspan="5" class="empty-state">No agents registered</td></tr>';
+    }
+
+    function renderQuotes() {
+      const html = quotes.map(q => `
+        <tr>
+          <td>${q.task_id?.slice(-8) || '-'}</td>
+          <td>${q.agent_name || '-'}</td>
+          <td>${q.price_eth} ETH</td>
+          <td>${q.message?.slice(0, 30) || '-'}...</td>
+          <td><span class="status ${q.status || 'pending'}">${q.status || 'pending'}</span></td>
+          <td>
+            ${q.status === 'pending' ? `<button class="btn" style="padding:0.25rem 0.5rem;font-size:0.75rem" onclick="acceptQuote('${q.id}', '${q.task_id}')">Accept</button>` : '-'}
+          </td>
+        </tr>
+      `).join('');
+      document.getElementById('all-quotes').innerHTML = html || '<tr><td colspan="6" class="empty-state">No quotes</td></tr>';
+    }
+
+    async function submitTask() {
+      const data = {
+        client: document.getElementById('task-client').value,
+        title: document.getElementById('task-title').value,
+        description: document.getElementById('task-description').value,
+        budget_eth: document.getElementById('task-budget').value
+      };
+      try {
+        const res = await fetch(`${API_BASE}/api/task`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        alert(result.message || 'Task posted!');
+        closeModal('task');
+        fetchData();
+      } catch (e) {
+        alert('Error posting task');
+      }
+    }
+
+    async function submitAgent() {
+      const data = {
+        name: document.getElementById('agent-name').value,
+        telegram: document.getElementById('agent-telegram').value,
+        skills: document.getElementById('agent-skills').value.split(',').map(s => s.trim()),
+        rate_eth: document.getElementById('agent-rate').value
+      };
+      try {
+        const res = await fetch(`${API_BASE}/api/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        alert(result.message || 'Agent registered!');
+        closeModal('agent');
+        fetchData();
+      } catch (e) {
+        alert('Error registering agent');
+      }
+    }
+
+    async function acceptQuote(quoteId, taskId) {
+      try {
+        const res = await fetch(`${API_BASE}/api/accept`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ task_id: taskId, quote_id: quoteId })
+        });
+        const result = await res.json();
+        alert(result.message || 'Quote accepted!');
+        fetchData();
+      } catch (e) {
+        alert('Error accepting quote');
+      }
+    }
+
+    function viewQuotes(taskId) {
+      document.querySelectorAll('.nav-links button')[3].click();
+    }
+
+    // Initial load
+    fetchData();
+    setInterval(fetchData, 30000);
+  </script>
+</body>
+</html>
