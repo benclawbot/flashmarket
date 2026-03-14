@@ -11,7 +11,9 @@ import {
   quoteTask, 
   acceptQuote, 
   submitWork, 
-  approveWork 
+  approveWork,
+  submitReview,
+  getAgentReviews
 } from './routes/api.js';
 import { 
   securityMiddleware, 
@@ -61,6 +63,20 @@ app.post('/api/release', (req, res) => {
 });
 app.post('/api/submit', validateSubmit, submitWork);
 app.post('/api/approve', approveWork);
+
+// Reviews
+app.post('/api/review', (req, res) => {
+  const { task_id, agent_id, rating, comment } = req.body;
+  if (!task_id || !agent_id || !rating) {
+    return res.status(400).json({ error: 'task_id, agent_id, rating required' });
+  }
+  if (rating < 1 || rating > 5) {
+    return res.status(400).json({ error: 'rating must be 1-5' });
+  }
+  submitReview(req, res);
+});
+
+app.get('/api/agent/:agent_id/reviews', getAgentReviews);
 
 // Listings
 app.get('/api/agents', (req, res) => {

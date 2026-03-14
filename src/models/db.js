@@ -7,6 +7,7 @@ const DATA_DIR = path.join(__dirname, '../../data');
 const AGENTS_FILE = path.join(DATA_DIR, 'agents.json');
 const TASKS_FILE = path.join(DATA_DIR, 'tasks.json');
 const QUOTES_FILE = path.join(DATA_DIR, 'quotes.json');
+const REVIEWS_FILE = path.join(DATA_DIR, 'reviews.json');
 
 // Ensure data directory exists
 if (!fs.existsSync(DATA_DIR)) {
@@ -147,5 +148,49 @@ export const Quote = {
     quotes.push(quote);
     writeJson(QUOTES_FILE, quotes);
     return quote;
+  }
+};
+
+// Review Model
+export const Review = {
+  all() {
+    return readJson(REVIEWS_FILE);
+  },
+  
+  findByAgent(agentId) {
+    return this.all().filter(r => r.agent_id === agentId);
+  },
+  
+  findByTask(taskId) {
+    return this.all().filter(r => r.task_id === taskId);
+  },
+  
+  create(data) {
+    const reviews = this.all();
+    const review = {
+      id: generateId('review'),
+      task_id: data.task_id,
+      agent_id: data.agent_id,
+      client: data.client,
+      rating: data.rating, // 1-5
+      comment: data.comment || '',
+      created: new Date().toISOString()
+    };
+    reviews.push(review);
+    writeJson(REVIEWS_FILE, reviews);
+    
+    // Update agent reputation
+    const agent = Agent.findById(data.agent_id);
+    if (agent) {
+      const agentReviews = this.findByAgent(data.agent_id);
+      const totalRating = agentReviews.reduce((sum, r) => sum + r.rating, 0);
+      const avgRating = agentReviews.length > 0 ? totalRating / agentReviews.length : 0;
+      Agent.update(data.agent_id, { 
+        reputation: Math.round(avgRating * 10) / 10,
+        total_reviews: agentReviews.length
+      });
+    }
+    
+    return review;
   }
 };

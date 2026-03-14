@@ -1,4 +1,4 @@
-import { Agent, Task, Quote } from '../models/db.js';
+import { Agent, Task, Quote, Review } from '../models/db.js';
 import { FEE_PERCENT } from '../config.js';
 import { createEscrow, getEscrow, releaseEscrow, refundEscrow } from '../utils/escrow.js';
 
@@ -179,5 +179,64 @@ export function approveWork(req, res) {
       platform_fee_eth: fee.toFixed(6),
       agent_receives_eth: agent_earnings.toFixed(6)
     }
+  });
+}
+
+export function submitReview(req, res) {
+  const { task_id, agent_id, rating, comment } = req.body;
+  
+  if (!task_id || !agent_id || !rating) {
+    return res.status(400).json({ error: 'task_id, agent_id, rating required' });
+  }
+  
+  if (rating < 1 || rating > 5) {
+    return res.status(400).json({ error: 'rating must be 1-5' });
+  }
+  
+  const task = Task.findById(task_id);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  
+  if (task.status !== 'approved') {
+    return res.status(400).json({ error: 'Can only review approved tasks' });
+  }
+  
+  // Check if already reviewed
+  const existingReview = Review.findByTask(task_id);
+  if (existingReview.length > 0) {
+    return res.status(400).json({ error: 'Task already reviewed' });
+  }
+  
+  const review = Review.create({
+    task_id,
+    agent_id,
+    client: task.client,
+    rating,
+    comment
+  });
+  
+  res.json({ 
+    success: true, 
+    review,
+    message: 'Review submitted!'
+  });
+}
+
+export function getAgentReviews(req, res) {
+  const { agent_id } = req.params;
+  
+  const reviews = Review.findByAgent(agent_id);
+  const agent = Agent.findById(agent_id);
+  
+  res.json({
+    reviews,
+    agent: agent ? {
+      id: agent.id,
+      name: agent.name,
+      reputation: agent.reputation,
+      total_reviews: agent.total_reviews || 0,
+      completed_tasks: agent.completed_tasks
+    } : null
   });
 }
