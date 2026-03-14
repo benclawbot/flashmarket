@@ -193,6 +193,9 @@
     /* SEARCH & FILTER */
     .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
     .search-input { max-width: 240px; padding: 8px 12px; font-size: 13px; }
+    .filter-select { padding: 8px 12px; font-size: 13px; border: 1px solid #e0e0da; border-radius: 6px; background: #fff; }
+    
+    /* CHART BARS */
   </style>
 </head>
 <body>
@@ -240,6 +243,14 @@
     <div id="tasks-panel" class="panel">
       <div class="toolbar">
         <button class="btn btn-primary" onclick="openModal('task')">+ Post Task</button>
+        <input type="text" id="search-input" class="search-input" placeholder="Search tasks..." oninput="applyFilters()">
+        <select id="status-filter" class="filter-select" onchange="applyFilters()">
+          <option value="all">All Status</option>
+          <option value="open">Open</option>
+          <option value="accepted">Accepted</option>
+          <option value="submitted">Submitted</option>
+          <option value="approved">Approved</option>
+        </select>
       </div>
       <div class="card">
         <table>
@@ -320,6 +331,30 @@
       document.getElementById(`${panel}-panel`).classList.add('active');
     }
 
+    // Search and filter
+    function filterTasks(query, status) {
+      return tasks.filter(t => {
+        const matchQuery = !query || t.title.toLowerCase().includes(query.toLowerCase()) || t.client.toLowerCase().includes(query.toLowerCase());
+        const matchStatus = !status || status === 'all' || t.status === status;
+        return matchQuery && matchStatus;
+      });
+    }
+
+    function filterAgents(query, skill) {
+      return agents.filter(a => {
+        const matchQuery = !query || a.name.toLowerCase().includes(query.toLowerCase());
+        const matchSkill = !skill || skill === 'all' || (a.skills && a.skills.includes(skill));
+        return matchQuery && matchSkill;
+      });
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('search-input')?.value || '';
+      const s = document.getElementById('status-filter')?.value || 'all';
+      const filtered = filterTasks(q, s);
+      renderTasksList(filtered);
+    }
+
     function openModal(type) { document.getElementById(`${type}-modal`).classList.add('active'); }
     function closeModal(type) { document.getElementById(`${type}-modal`).classList.remove('active'); }
     document.querySelectorAll('.modal-overlay').forEach(overlay => {
@@ -338,7 +373,7 @@
       } catch (e) { console.error('Fetch error:', e); }
     }
 
-    function renderAll() { renderStats(); renderTasks(); renderAgents(); renderQuotes(); }
+    function renderAll() { renderStats(); renderTasks(tasks); renderAgents(); renderQuotes(); }
 
     function renderStats() {
       document.getElementById('stat-tasks').textContent = tasks.length;
@@ -354,11 +389,14 @@
       return `<span class="badge ${map[status] || 'b-warn'}">${status}</span>`;
     }
 
-    function renderTasks() {
-      const recent = tasks.slice(-5).reverse();
+    function renderTasks(taskList) {
+      const recent = taskList.slice(-5).reverse();
       document.getElementById('recent-tasks').innerHTML = recent.length ? recent.map(t => `<tr><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.client)}</td><td class="eth-value">${t.budget_eth} ETH</td><td>${getStatusBadge(t.status)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty-state">No tasks yet</td></tr>';
-      document.getElementById('all-tasks').innerHTML = tasks.length ? tasks.map(t => `<tr><td><code style="color:#888;font-size:11px">${(t.id || '').slice(-8)}</code></td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.client)}</td><td class="eth-value">${t.budget_eth} ETH</td><td>${getStatusBadge(t.status)}</td><td>${t.status === 'open' ? `<button class="btn btn-sm btn-secondary">Quotes</button>` : '-'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">No tasks</td></tr>';
+      document.getElementById('all-tasks').innerHTML = taskList.length ? taskList.map(t => `<tr><td><code style="color:#888;font-size:11px">${(t.id || '').slice(-8)}</code></td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.client)}</td><td class="eth-value">${t.budget_eth} ETH</td><td>${getStatusBadge(t.status)}</td><td>${t.status === 'open' ? `<button class="btn btn-sm btn-secondary">Quotes</button>` : '-'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">No tasks</td></tr>';
     }
+
+    // Alias for filter function
+    function renderTasksList(taskList) { renderTasks(taskList); }
 
     function renderAgents() {
       document.getElementById('all-agents').innerHTML = agents.length ? agents.map(a => `<tr><td style="font-weight:500">${escapeHtml(a.name)}</td><td>${(a.skills || []).map(s => `<span class="badge b-purple" style="margin-right:4px">${escapeHtml(s)}</span>`).join('') || '-'}</td><td class="eth-value">${a.rate_eth || '-'} ETH</td><td>${a.telegram || '-'}</td><td style="color:#888">${a.created ? new Date(a.created).toLocaleDateString() : '-'}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-state">No agents registered</td></tr>';
