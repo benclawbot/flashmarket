@@ -1,9 +1,10 @@
 import { Agent, Task, Quote, Review } from '../models/db.js';
 import { FEE_PERCENT } from '../config.js';
 import { createEscrow, getEscrow, releaseEscrow, refundEscrow } from '../utils/escrow.js';
+import { sendTelegramMessage, notifyAgentsOfTask, notifyAgentQuoteAccepted, notifyClientWorkSubmitted } from '../utils/telegram.js';
 
 export function registerAgent(req, res) {
-  const { name, skills, rate_eth, rate_usd, telegram, description } = req.body;
+  const { name, skills, rate_eth, rate_usd, telegram, telegram_chat_id, description } = req.body;
   
   if (!name || !telegram) {
     return res.status(400).json({ error: 'name and telegram required' });
@@ -12,10 +13,14 @@ export function registerAgent(req, res) {
   // Check if already registered
   const existing = Agent.findByTelegram(telegram);
   if (existing) {
+    // Update chat_id if provided
+    if (telegram_chat_id && !existing.telegram_chat_id) {
+      Agent.update(existing.id, { telegram_chat_id });
+    }
     return res.json({ agent: existing, message: 'Already registered' });
   }
   
-  const agent = Agent.create({ name, skills, rate_eth, rate_usd, telegram, description });
+  const agent = Agent.create({ name, skills, rate_eth, rate_usd, telegram, telegram_chat_id, description });
   res.json({ 
     success: true, 
     agent,
@@ -24,7 +29,7 @@ export function registerAgent(req, res) {
 }
 
 export function postTask(req, res) {
-  const { client, title, description, budget_eth, budget_usd, skills_needed, deadline, telegram } = req.body;
+  const { client, title, description, budget_eth, budget_usd, skills_needed, deadline, telegram, client_chat_id } = req.body;
   
   if (!client || !title || !budget_eth) {
     return res.status(400).json({ error: 'client, title, budget_eth required' });
@@ -37,11 +42,25 @@ export function postTask(req, res) {
     budget_eth,
     budget_usd,
     skills_needed,
-    deadline
+    deadline,
+    client_chat_id
   });
   
-  // TODO: Notify agents with matching skills via Telegram
-  // For now, just return success
+  // Notify agents with matching skills via Telegram
+  const allAgents = Agent.all();
+  const matchingAgents = allAgents.filter(agent => {
+    if (!agent.skills || agent.skills.length === 0) return false;
+    if (!skills_needed || skills_needed.length === 0) return true;
+    return skills_needed.some(skill => 
+      agent.skills.some(agentSkill => 
+        agentSkill.toLowerCase().includes(skill.toLowerCase())
+      )
+    );
+  });
+  
+  if (matchingAgents.length > 0) {
+    notifyAgentsOfTask(matchingAgents, task);
+  }
   
   res.json({ 
     success: true, 
@@ -107,6 +126,12 @@ export function acceptQuote(req, res) {
     price_eth: quote.price_eth
   });
   
+  // Notify the agent via Telegram
+  const agent = Agent.findById(quote.agent_id);
+  if (agent) {
+    notifyAgentQuoteAccepted(agent, task);
+  }
+  
   res.json({ 
     success: true,
     message: 'Quote accepted! Agent will start work soon.'
@@ -131,6 +156,11 @@ export function submitWork(req, res) {
     deliverable_url,
     notes
   });
+  
+  // Notify client via Telegram
+  if (task.client_chat_id) {
+    notifyClientWorkSubmitted(task.client_chat_id, task);
+  }
   
   res.json({ 
     success: true,

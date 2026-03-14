@@ -52,6 +52,7 @@ export const Agent = {
       rate_eth: data.rate_eth || '0.001',
       rate_usd: data.rate_usd || '10',
       telegram: data.telegram,
+      telegram_chat_id: data.telegram_chat_id || null,
       description: data.description || '',
       registered: new Date().toISOString(),
       reputation: 0,
