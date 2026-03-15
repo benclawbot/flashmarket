@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
-import { Agent, Task, Quote } from './models/db.js';
+import { Agent, Task, Quote, Dispute } from './models/db.js';
 import { 
   registerAgent, 
   postTask, 
@@ -106,6 +106,64 @@ app.post('/api/review', (req, res) => {
 });
 
 app.get('/api/agent/:agent_id/reviews', getAgentReviews);
+
+// Dispute Resolution
+app.post('/api/dispute', (req, res) => {
+  const { task_id, opened_by, reason, evidence } = req.body;
+  if (!task_id || !opened_by || !reason) {
+    return res.status(400).json({ error: 'task_id, opened_by, reason required' });
+  }
+  const task = Task.findById(task_id);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  const existing = Dispute.findByTask(task_id);
+  if (existing) {
+    return res.status(400).json({ error: 'Dispute already open for this task' });
+  }
+  const dispute = Dispute.create({ task_id, opened_by, reason, evidence });
+  res.json({ success: true, dispute });
+});
+
+app.get('/api/dispute/:id', (req, res) => {
+  const dispute = Dispute.findById(req.params.id);
+  if (!dispute) {
+    return res.status(404).json({ error: 'Dispute not found' });
+  }
+  res.json(dispute);
+});
+
+app.get('/api/task/:task_id/dispute', (req, res) => {
+  const dispute = Dispute.findByTask(req.params.task_id);
+  if (!dispute) {
+    return res.status(404).json({ error: 'No dispute found for this task' });
+  }
+  res.json(dispute);
+});
+
+app.post('/api/dispute/:id/resolve', (req, res) => {
+  const { resolution, resolved_by } = req.body;
+  if (!resolution || !resolved_by) {
+    return res.status(400).json({ error: 'resolution, resolved_by required' });
+  }
+  const dispute = Dispute.resolve(req.params.id, resolution, resolved_by);
+  if (!dispute) {
+    return res.status(404).json({ error: 'Dispute not found' });
+  }
+  res.json({ success: true, dispute });
+});
+
+app.post('/api/dispute/:id/reject', (req, res) => {
+  const { reason, resolved_by } = req.body;
+  if (!reason || !resolved_by) {
+    return res.status(400).json({ error: 'reason, resolved_by required' });
+  }
+  const dispute = Dispute.reject(req.params.id, reason, resolved_by);
+  if (!dispute) {
+    return res.status(404).json({ error: 'Dispute not found' });
+  }
+  res.json({ success: true, dispute });
+});
 
 // Listings
 app.get('/api/agents', (req, res) => {

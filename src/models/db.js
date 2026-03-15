@@ -8,6 +8,7 @@ const AGENTS_FILE = path.join(DATA_DIR, 'agents.json');
 const TASKS_FILE = path.join(DATA_DIR, 'tasks.json');
 const QUOTES_FILE = path.join(DATA_DIR, 'quotes.json');
 const REVIEWS_FILE = path.join(DATA_DIR, 'reviews.json');
+const DISPUTES_FILE = path.join(DATA_DIR, 'disputes.json');
 
 // Ensure data directory exists
 if (!fs.existsSync(DATA_DIR)) {
@@ -193,5 +194,69 @@ export const Review = {
     }
     
     return review;
+  }
+};
+
+// Dispute Model
+export const Dispute = {
+  all() {
+    return readJson(DISPUTES_FILE);
+  },
+  
+  findById(id) {
+    return this.all().find(d => d.id === id);
+  },
+  
+  findByTask(taskId) {
+    return this.all().find(d => d.task_id === taskId);
+  },
+  
+  create(data) {
+    const disputes = this.all();
+    const dispute = {
+      id: generateId('dispute'),
+      task_id: data.task_id,
+      opened_by: data.opened_by,
+      reason: data.reason,
+      evidence: data.evidence || '',
+      status: 'open',
+      resolution: null,
+      resolved_by: null,
+      created: new Date().toISOString(),
+      updated: new Date().toISOString()
+    };
+    disputes.push(dispute);
+    writeJson(DISPUTES_FILE, disputes);
+    return dispute;
+  },
+  
+  resolve(id, resolution, resolvedBy) {
+    const disputes = this.all();
+    const index = disputes.findIndex(d => d.id === id);
+    if (index === -1) return null;
+    disputes[index] = {
+      ...disputes[index],
+      status: 'resolved',
+      resolution,
+      resolved_by: resolvedBy,
+      updated: new Date().toISOString()
+    };
+    writeJson(DISPUTES_FILE, disputes);
+    return disputes[index];
+  },
+  
+  reject(id, reason, resolvedBy) {
+    const disputes = this.all();
+    const index = disputes.findIndex(d => d.id === id);
+    if (index === -1) return null;
+    disputes[index] = {
+      ...disputes[index],
+      status: 'rejected',
+      resolution: reason,
+      resolved_by: resolvedBy,
+      updated: new Date().toISOString()
+    };
+    writeJson(DISPUTES_FILE, disputes);
+    return disputes[index];
   }
 };
