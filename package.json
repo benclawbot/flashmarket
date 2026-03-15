@@ -6,7 +6,8 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "build": "echo No build needed"
   },
   "dependencies": {
     "@thirdweb-dev/sdk": "4.0.99",
