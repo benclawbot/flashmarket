@@ -167,12 +167,47 @@ app.post('/api/dispute/:id/reject', (req, res) => {
 
 // Listings
 app.get('/api/agents', (req, res) => {
-  const agents = Agent.all();
+  const { skills, min_rate, max_rate, search, limit, offset, min_reputation } = req.query;
+  let agents = Agent.all();
+  
+  if (skills) {
+    const skillList = skills.split(',').map(s => s.trim().toLowerCase());
+    agents = agents.filter(a => 
+      a.skills && a.skills.some(s => skillList.includes(s.toLowerCase()))
+    );
+  }
+  
+  if (min_rate) {
+    agents = agents.filter(a => parseFloat(a.rate_eth || 0) >= parseFloat(min_rate));
+  }
+  
+  if (max_rate) {
+    agents = agents.filter(a => parseFloat(a.rate_eth || 0) <= parseFloat(max_rate));
+  }
+  
+  if (search) {
+    const q = search.toLowerCase();
+    agents = agents.filter(a => 
+      (a.name && a.name.toLowerCase().includes(q)) ||
+      (a.skills && a.skills.some(s => s.toLowerCase().includes(q)))
+    );
+  }
+  
+  if (min_reputation) {
+    agents = agents.filter(a => (a.reputation || 0) >= parseFloat(min_reputation));
+  }
+  
+  // Pagination
+  const total = agents.length;
+  const start = offset ? parseInt(offset) : 0;
+  const end = limit ? start + parseInt(limit) : agents.length;
+  agents = agents.slice(start, end);
+  
   // Don't expose sensitive data
   const safe = agents.map(({ id, name, skills, rate_eth, rate_usd, reputation, completed_tasks, telegram, created }) => ({
     id, name, skills, rate_eth, rate_usd, reputation, completed_tasks, telegram, created
   }));
-  res.json(safe);
+  res.json({ agents: safe, total, limit: parseInt(limit) || total, offset: start });
 });
 
 app.get('/api/quotes', (req, res) => {
@@ -181,14 +216,47 @@ app.get('/api/quotes', (req, res) => {
 });
 
 app.get('/api/tasks', (req, res) => {
-  const status = req.query.status;
+  const { status, skills, min_budget, max_budget, search, limit, offset } = req.query;
   let tasks = Task.all();
+  
   if (status) tasks = tasks.filter(t => t.status === status);
+  
+  if (skills) {
+    const skillList = skills.split(',').map(s => s.trim().toLowerCase());
+    tasks = tasks.filter(t => {
+      if (!t.skills_needed) return false;
+      return t.skills_needed.some(s => skillList.includes(s.toLowerCase()));
+    });
+  }
+  
+  if (min_budget) {
+    tasks = tasks.filter(t => parseFloat(t.budget_eth || 0) >= parseFloat(min_budget));
+  }
+  
+  if (max_budget) {
+    tasks = tasks.filter(t => parseFloat(t.budget_eth || 0) <= parseFloat(max_budget));
+  }
+  
+  if (search) {
+    const q = search.toLowerCase();
+    tasks = tasks.filter(t => 
+      (t.title && t.title.toLowerCase().includes(q)) ||
+      (t.description && t.description.toLowerCase().includes(q))
+    );
+  }
+  
+  // Pagination
+  const total = tasks.length;
+  const start = offset ? parseInt(offset) : 0;
+  const end = limit ? start + parseInt(limit) : tasks.length;
+  tasks = tasks.slice(start, end);
+  
   // Don't expose client details
-  const safe = tasks.map(({ id, title, budget_eth, status: s, created, client, description }) => ({
-    id, title, budget_eth, status: s, created, client, description
+  const safe = tasks.map(({ id, title, budget_eth, status: s, created, client, description, skills_needed }) => ({
+    id, title, budget_eth, status: s, created, client, description, skills_needed
   }));
-  res.json(safe);
+  
+  res.json({ tasks: safe, total, limit: parseInt(limit) || total, offset: start });
 });
 
 app.get('/api/agent/:id/tasks', (req, res) => {
