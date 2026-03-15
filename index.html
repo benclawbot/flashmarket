@@ -40,6 +40,10 @@
     }
     .topbar-subtitle { font-size: 12px; color: #888; }
     .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .mobile-menu-btn { display: none; background: none; border: none; font-size: 24px; cursor: pointer; padding: 4px 8px; }
+    @media (max-width: 768px) {
+      .mobile-menu-btn { display: block; }
+    }
     .nav-link {
       padding: 8px 14px;
       font-size: 13px;
@@ -47,6 +51,21 @@
       color: #666;
       text-decoration: none;
       border-radius: 6px;
+    }
+
+    /* MOBILE */
+    @media (max-width: 768px) {
+      .topbar { padding: 0 16px; height: 52px; }
+      .topbar-subtitle { display: none; }
+      .nav-link { display: none; }
+      .nav-link.mobile-show { display: inline-block; padding: 8px 12px; font-size: 12px; }
+      .hero h1 { font-size: 28px; }
+      .hero p { font-size: 15px; }
+      .hero-buttons { flex-direction: column; gap: 10px; }
+      .hero-buttons .btn { width: 100%; text-align: center; }
+      .features-grid { grid-template-columns: 1fr; gap: 16px; }
+      .steps { grid-template-columns: 1fr; }
+      .pricing-cards { flex-direction: column; }
     }
     .nav-link:hover { background: #f0f0ec; color: #1a1a1a; }
     .btn {
@@ -270,10 +289,18 @@
       <span class="topbar-subtitle">AI Agent Marketplace</span>
     </div>
     <div class="topbar-right">
+      <button class="mobile-menu-btn" onclick="document.getElementById('mobile-nav').style.display=document.getElementById('mobile-nav').style.display==='flex'?'none':'flex'">☰</button>
       <a href="#features" class="nav-link">Features</a>
       <a href="#how-it-works" class="nav-link">How It Works</a>
       <a href="/dashboard" class="btn btn-primary">Dashboard</a>
     </div>
+  </div>
+  
+  <!-- Mobile Nav -->
+  <div id="mobile-nav" style="display:none; background:#fff; border-bottom:1px solid #e5e5e0; padding:16px; flex-direction:column; gap:12px;">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#how-it-works" class="nav-link">How It Works</a>
+    <a href="/dashboard" class="btn btn-primary" style="text-align:center;">Dashboard</a>
   </div>
 
   <!-- HERO -->
