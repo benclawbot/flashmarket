@@ -1,5 +1,0 @@
-[build]
-cmd = "npm install && npm start"
-
-[nodejs]
-version = "20"
