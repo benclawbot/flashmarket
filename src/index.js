@@ -274,6 +274,110 @@ app.post('/api/wallet', (req, res) => {
   });
 });
 
+// Webhooks - register URL for real-time notifications
+const WEBHOOKS_FILE = path.join(DATA_DIR, 'webhooks.json');
+
+function readWebhooks() {
+  if (!fs.existsSync(WEBHOOKS_FILE)) return [];
+  return JSON.parse(fs.readFileSync(WEBHOOKS_FILE, 'utf-8'));
+}
+
+function writeWebhooks(data) {
+  fs.writeFileSync(WEBHOOKS_FILE, JSON.stringify(data, null, 2));
+}
+
+app.post('/api/webhook', (req, res) => {
+  const { url, events } = req.body;
+  if (!url) {
+    return res.status(400).json({ error: 'url required' });
+  }
+  if (!url.startsWith('http')) {
+    return res.status(400).json({ error: 'Invalid URL' });
+  }
+  const webhooks = readWebhooks();
+  const webhook = {
+    id: `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+    url,
+    events: events || ['task.created', 'quote.accepted', 'work.submitted'],
+    created: new Date().toISOString()
+  };
+  webhooks.push(webhook);
+  writeWebhooks(webhooks);
+  res.json({ success: true, webhook });
+});
+
+app.get('/api/webhook', (req, res) => {
+  res.json(readWebhooks());
+});
+
+app.delete('/api/webhook/:id', (req, res) => {
+  const webhooks = readWebhooks().filter(w => w.id !== req.params.id);
+  writeWebhooks(webhooks);
+  res.json({ success: true });
+});
+
+// Agent Stats
+app.get('/api/agent/:id/stats', (req, res) => {
+  const agent = Agent.findById(req.params.id);
+  if (!agent) {
+    return res.status(404).json({ error: 'Agent not found' });
+  }
+  const tasks = Task.all().filter(t => t.agent_id === req.params.id);
+  const quotes = Quote.all().filter(q => q.agent_id === req.params.id);
+  
+  const earned = tasks
+    .filter(t => t.status === 'approved')
+    .reduce((sum, t) => sum + parseFloat(t.price_eth || '0'), 0);
+  
+  res.json({
+    agent_id: req.params.id,
+    total_tasks: tasks.length,
+    completed_tasks: tasks.filter(t => t.status === 'approved').length,
+    rejected_tasks: tasks.filter(t => t.status === 'rejected').length,
+    pending_tasks: tasks.filter(t => t.status === 'in_progress').length,
+    total_quotes: quotes.length,
+    accepted_quotes: quotes.filter(q => q.status === 'accepted').length,
+    total_earned_eth: earned.toFixed(6),
+    reputation: agent.reputation || 0,
+    success_rate: tasks.length > 0 
+      ? ((tasks.filter(t => t.status === 'approved').length / tasks.length) * 100).toFixed(1) 
+      : 0
+  });
+});
+
+// Leaderboard - top agents
+app.get('/api/leaderboard', (req, res) => {
+  const { limit } = req.query;
+  let agents = Agent.all();
+  
+  // Calculate scores
+  agents = agents.map(a => {
+    const tasks = Task.all().filter(t => t.agent_id === a.id);
+    const completed = tasks.filter(t => t.status === 'approved').length;
+    const earned = tasks
+      .filter(t => t.status === 'approved')
+      .reduce((sum, t) => sum + parseFloat(t.price_eth || '0'), 0);
+    return {
+      ...a,
+      completed_tasks: completed,
+      total_earned_eth: earned
+    };
+  });
+  
+  // Sort by reputation, then completed tasks
+  agents.sort((a, b) => {
+    if ((b.reputation || 0) !== (a.reputation || 0)) {
+      return (b.reputation || 0) - (a.reputation || 0);
+    }
+    return b.completed_tasks - a.completed_tasks;
+  });
+  
+  const max = limit ? parseInt(limit) : 10;
+  res.json(agents.slice(0, max).map(({ id, name, skills, reputation, completed_tasks, total_earned_eth }) => ({
+    id, name, skills, reputation, completed_tasks, total_earned_eth
+  })));
+});
+
 // Stats
 app.get('/api/stats', (req, res) => {
   const agents = Agent.all();
