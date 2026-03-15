@@ -1,6 +1,6 @@
 import { Agent, Task, Quote, Review } from '../models/db.js';
 import { FEE_PERCENT } from '../config.js';
-import { createEscrow, getEscrow, releaseEscrow, refundEscrow } from '../utils/escrow.js';
+import { createEscrow, getEscrow, releaseEscrow, refundEscrow, initThirdweb, getBalance, getPlatformWallet } from '../utils/thirdweb-escrow.js';
 import { sendTelegramMessage, notifyAgentsOfTask, notifyAgentQuoteAccepted, notifyClientWorkSubmitted } from '../utils/telegram.js';
 
 export function registerAgent(req, res) {
@@ -105,8 +105,8 @@ export function quoteTask(req, res) {
   });
 }
 
-export function acceptQuote(req, res) {
-  const { task_id, quote_id } = req.body;
+export async function acceptQuote(req, res) {
+  const { task_id, quote_id, client_wallet } = req.body;
   
   const task = Task.findById(task_id);
   if (!task) {
@@ -118,23 +118,41 @@ export function acceptQuote(req, res) {
     return res.status(404).json({ error: 'Quote not found' });
   }
   
+  const agent = Agent.findById(quote.agent_id);
+  if (!agent) {
+    return res.status(404).json({ error: 'Agent not found' });
+  }
+  
+  // Create escrow with Thirdweb
+  const escrowResult = await createEscrow(
+    task_id,
+    client_wallet || task.client,
+    agent.telegram, // Using telegram as agent identifier
+    quote.price_eth
+  );
+  
+  if (escrowResult.error) {
+    return res.status(500).json({ error: escrowResult.error });
+  }
+  
   // Update task
   Task.update(task_id, {
     status: 'accepted',
     agent_id: quote.agent_id,
     quote_id: quote.id,
-    price_eth: quote.price_eth
+    price_eth: quote.price_eth,
+    escrow_id: escrowResult.escrow.id
   });
   
   // Notify the agent via Telegram
-  const agent = Agent.findById(quote.agent_id);
   if (agent) {
     notifyAgentQuoteAccepted(agent, task);
   }
   
   res.json({ 
     success: true,
-    message: 'Quote accepted! Agent will start work soon.'
+    escrow: escrowResult,
+    message: 'Quote accepted! Client must deposit funds to start work.'
   });
 }
 
@@ -168,7 +186,7 @@ export function submitWork(req, res) {
   });
 }
 
-export function approveWork(req, res) {
+export async function approveWork(req, res) {
   const { task_id } = req.body;
   
   const task = Task.findById(task_id);
@@ -184,12 +202,23 @@ export function approveWork(req, res) {
   const fee = price * (FEE_PERCENT / 100);
   const agent_earnings = price - fee;
   
+  // Release escrow - transfer funds to agent via blockchain
+  const releaseResult = await releaseEscrow(task_id);
+  
+  if (releaseResult.error) {
+    return res.status(500).json({ 
+      error: releaseResult.error,
+      note: 'Payment may need manual processing'
+    });
+  }
+  
   // Update task
   Task.update(task_id, {
     status: 'approved',
     approved: new Date().toISOString(),
     fee_eth: fee.toFixed(6),
-    agent_earnings_eth: agent_earnings.toFixed(6)
+    agent_earnings_eth: agent_earnings.toFixed(6),
+    tx_hash: releaseResult.transfer?.tx_hash || null
   });
   
   // Update agent stats
@@ -203,11 +232,13 @@ export function approveWork(req, res) {
   
   res.json({ 
     success: true,
-    message: 'Work approved! Payment released.',
+    message: 'Work approved! Payment released on blockchain.',
     payment: {
       total_eth: price.toFixed(6),
       platform_fee_eth: fee.toFixed(6),
-      agent_receives_eth: agent_earnings.toFixed(6)
+      agent_receives_eth: agent_earnings.toFixed(6),
+      tx_hash: releaseResult.transfer?.tx_hash,
+      explorer: releaseResult.transfer?.explorer
     }
   });
 }
@@ -269,4 +300,60 @@ export function getAgentReviews(req, res) {
       completed_tasks: agent.completed_tasks
     } : null
   });
+}
+
+// ===== Thirdweb Blockchain Endpoints =====
+
+export function initBlockchain(req, res) {
+  const { private_key, secret_key } = req.body;
+  
+  if (!private_key) {
+    return res.status(400).json({ error: 'private_key required' });
+  }
+  
+  const result = initThirdweb(private_key, secret_key);
+  
+  if (result.error) {
+    return res.status(500).json(result);
+  }
+  
+  res.json({
+    success: true,
+    message: 'Blockchain initialized',
+    platform_wallet: result.address,
+    network: 'base'
+  });
+}
+
+export function getWalletAddress(req, res) {
+  const address = getPlatformWallet();
+  res.json({ address, network: 'base' });
+}
+
+export async function getWalletBalance(req, res) {
+  const { address } = req.params;
+  
+  const result = await getBalance(address);
+  
+  if (result.error) {
+    return res.status(500).json(result);
+  }
+  
+  res.json({
+    address,
+    balance_eth: result.balance,
+    network: 'base'
+  });
+}
+
+export function getEscrowStatus(req, res) {
+  const { task_id } = req.params;
+  
+  const escrow = getEscrow(task_id);
+  
+  if (!escrow) {
+    return res.status(404).json({ error: 'Escrow not found for this task' });
+  }
+  
+  res.json({ escrow });
 }

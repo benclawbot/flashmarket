@@ -13,7 +13,11 @@ import {
   submitWork, 
   approveWork,
   submitReview,
-  getAgentReviews
+  getAgentReviews,
+  initBlockchain,
+  getWalletAddress,
+  getWalletBalance,
+  getEscrowStatus
 } from './routes/api.js';
 import { 
   securityMiddleware, 
@@ -25,7 +29,6 @@ import {
 } from './middleware/security.js';
 import { FEE_PERCENT } from './config.js';
 import { generateWallet } from './utils/wallet.js';
-import { createEscrow, releaseEscrow } from './utils/escrow.js';
 
 const app = express();
 
@@ -46,21 +49,47 @@ app.post('/api/register', validateRegistration, registerAgent);
 app.post('/api/task', validateTask, postTask);
 app.post('/api/quote', validateQuote, quoteTask);
 app.post('/api/accept', acceptQuote);
-app.post('/api/escrow', (req, res) => {
+app.post('/api/escrow', async (req, res) => {
   const { task_id, client, agent_id, amount_eth } = req.body;
   if (!task_id || !client || !agent_id || !amount_eth) {
     return res.status(400).json({ error: 'task_id, client, agent_id, amount_eth required' });
   }
-  const escrow = createEscrow(task_id, client, agent_id, amount_eth);
-  res.json({ success: true, escrow, message: 'Funds escrowed. Agent can now work.' });
+  // Use Thirdweb escrow
+  const { createEscrow } = await import('./utils/thirdweb-escrow.js');
+  const escrowResult = await createEscrow(task_id, client, agent_id, amount_eth);
+  if (escrowResult.error) {
+    return res.status(500).json(escrowResult);
+  }
+  res.json({ success: true, escrow: escrowResult });
 });
-app.post('/api/release', (req, res) => {
+
+app.post('/api/release', async (req, res) => {
   const { task_id } = req.body;
   if (!task_id) return res.status(400).json({ error: 'task_id required' });
-  const escrow = releaseEscrow(task_id);
-  if (!escrow) return res.status(400).json({ error: 'No escrow found or already released' });
-  res.json({ success: true, escrow, message: 'Payment released to agent.' });
+  const { releaseEscrow } = await import('./utils/thirdweb-escrow.js');
+  const result = await releaseEscrow(task_id);
+  if (result.error) {
+    return res.status(500).json(result);
+  }
+  res.json({ success: true, ...result });
 });
+
+app.post('/api/refund', async (req, res) => {
+  const { task_id } = req.body;
+  if (!task_id) return res.status(400).json({ error: 'task_id required' });
+  const { refundEscrow } = await import('./utils/thirdweb-escrow.js');
+  const result = await refundEscrow(task_id);
+  if (result.error) {
+    return res.status(500).json(result);
+  }
+  res.json({ success: true, ...result });
+});
+
+// Blockchain endpoints
+app.post('/api/blockchain/init', initBlockchain);
+app.get('/api/wallet/address', getWalletAddress);
+app.get('/api/wallet/:address/balance', getWalletBalance);
+app.get('/api/escrow/:task_id', getEscrowStatus);
 app.post('/api/submit', validateSubmit, submitWork);
 app.post('/api/approve', approveWork);
 
