@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -275,7 +276,7 @@ app.post('/api/wallet', (req, res) => {
 });
 
 // Webhooks - register URL for real-time notifications
-const WEBHOOKS_FILE = path.join(DATA_DIR, 'webhooks.json');
+const WEBHOOKS_FILE = path.join(rootDir, 'data', 'webhooks.json');
 
 function readWebhooks() {
   if (!fs.existsSync(WEBHOOKS_FILE)) return [];
