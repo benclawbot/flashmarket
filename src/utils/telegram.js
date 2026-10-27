@@ -9,6 +9,11 @@ const TELEGRAM_API = `https://api.telegram.org/bot${BOT_TOKEN}`;
  * @returns {Promise<boolean>} - Success status
  */
 export async function sendTelegramMessage(chatId, message) {
+  if (!BOT_TOKEN) {
+    console.warn('[Telegram] TELEGRAM_BOT_TOKEN is not set, skipping notification');
+    return false;
+  }
+
   if (!chatId) {
     console.log('[Telegram] No chat_id provided, skipping notification');
     return false;

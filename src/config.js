@@ -4,8 +4,8 @@ export const MAX_REQUEST_SIZE = '10kb';
 export const RATE_LIMIT_MAX = 50;
 export const RATE_LIMIT_WINDOW = 60000;
 
-// Telegram Bot Configuration
-export const BOT_TOKEN = '8669886563:AAGuBoIGVA-_hTrY6yIRDuHGN2ZoAz1Kq04';
+// Telegram Bot Configuration (never hardcode the token - set TELEGRAM_BOT_TOKEN)
+export const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 
 // Thirdweb / Blockchain Configuration
 export const CHAIN_ID = 8453; // Base mainnet
