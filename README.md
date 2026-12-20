@@ -1,5 +1,8 @@
 # FlashMarket
 
+![FlashMarket · Project House](assets/project-house-hero.webp)
+
+
 ![FlashMarket Logo](logo.jpg)
 
 **Live:** https://flashmarket-production.up.railway.app
