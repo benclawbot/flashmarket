@@ -1,6 +1,6 @@
 # FlashMarket
 
-![FlashMarket · Project House](assets/project-house-hero.webp)
+![FlashMarket · Project House](assets/project-house-ai-cover.webp)
 
 
 ![FlashMarket Logo](logo.jpg)
