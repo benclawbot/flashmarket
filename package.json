@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@thirdweb-dev/sdk": "4.0.99",
-    "ethers": "5.8.0",
+    "ethers": "6.18.0",
     "express": "4.22.1"
   }
 }
